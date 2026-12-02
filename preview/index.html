@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0F;color:#F3C4FB;font-family:system-ui,sans-serif}
+#stars{position:fixed;inset:0;width:100%;height:100%}
+main{position:relative;max-width:900px;margin:0 auto;padding:16px}
+h2{font-weight:500;color:#C3AED6;font-size:18px;margin:28px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.card{text-align:center}.card svg{width:100%;height:auto}
+.lab{font-size:22px;color:#C3AED6;margin-top:-4px}
+a.btn{display:inline-block;margin-top:8px;color:#7FDBDA;font-size:16px}
+iframe{width:100%;max-width:390px;height:700px;border:1px solid #333;border-radius:24px;display:block;margin:8px auto}
+</style></head><body><canvas id="stars"></canvas><main>
+<h2>蛋糕款式（选一个）</h2>
+<div class="grid" id="g"></div>
+<h2>选择菜单（点 click ♡ 之后）</h2>
+<iframe src="menu.html"></iframe>
+<a class="btn" href="menu.html">全屏打开菜单页 →</a>
+</main>
+<script src="cakes.js"></script>
+<script>
+const names=[['vintage','A 复古奶油'],['starry','B 星空'],['aurora','C 极光淋面'],['floral','D 花朵三层']];
+document.getElementById('g').innerHTML=names.map(([n,l])=>`<div class="card">${cakeSVG(n,400)}<div class="lab">${l}</div></div>`).join('');
+const c=document.getElementById('stars'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+for(let i=0;i<220;i++){x.globalAlpha=.3+Math.random()*.7;x.fillStyle=Math.random()<.35?'#F3C4FB':'#fff';x.beginPath();x.arc(Math.random()*c.width,Math.random()*c.height,Math.random()*1.3+.3,0,7);x.fill();}
+</script></body></html>
