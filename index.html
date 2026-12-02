@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#0A0A0F">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@500;600&family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Playfair+Display:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
 <style>
-  :root { --pink:#F3C4FB; --lilac:#C3AED6; --teal:#7FDBDA; --gold:#F2D28B; --font:'Great Vibes', cursive; }
+  :root { --pink:#F3C4FB; --lilac:#C3AED6; --teal:#7FDBDA; --gold:#F2D28B; --font:'Cormorant Garamond', serif; --fstyle:italic; }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { height:100%; background:#0A0A0F; overflow:hidden; }
-  body { font-family:var(--font); font-style:var(--fstyle, normal); color:var(--pink); -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  body { font-family:var(--font); font-style:var(--fstyle, normal); font-weight:500; color:var(--pink); -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
   canvas#cv { position:fixed; inset:0; width:100%; height:100%; }
   .glow { text-shadow:0 0 12px rgba(243,196,251,.65), 0 0 32px rgba(243,196,251,.35); }
   .fade { opacity:0; transition:opacity 1.2s ease; pointer-events:none; }
@@ -20,7 +20,7 @@
 
   /* landing */
   #landing { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:16px; }
-  #landing h1 { font-weight:400; font-size:clamp(50px, 12vw, 120px); line-height:1.15; }
+  #landing h1 { font-weight:500; font-size:clamp(50px, 12vw, 120px); line-height:1.15; }
   #click { margin-top:28px; font-size:28px; background:none; border:0; color:var(--pink); font-family:inherit; cursor:pointer; padding:8px 14px;
     animation:breathe 2.6s ease-in-out infinite; }
   @keyframes breathe { 0%,100% { opacity:.55 } 50% { opacity:1 } }
@@ -46,8 +46,9 @@
   .playing .notes { display:inline-flex; } .notes { display:none; }
 
   /* final words */
-  #words { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(92vw, 1100px); text-align:center;
-    font-size:clamp(40px, 6.2vw, 86px); line-height:1.3; transition:opacity 1.4s ease, top 1.6s ease, font-size 1.6s ease; }
+  #words { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(94vw, 1300px); text-align:center;
+    font-size:clamp(40px, 5.2vw, 72px); line-height:1.3; transition:opacity 1.4s ease, top 1.6s ease, font-size 1.6s ease; }
+  #words .nw { white-space:nowrap; }
   #words.up { top:14%; font-size:clamp(30px, 4vw, 56px); }
   @media (max-aspect-ratio: 1/1) { #words.up { top:13%; } }
 
@@ -98,7 +99,7 @@
   </div>
 </div>
 
-<div id="words" class="fade glow">Wishing you happiness every single day<br>my best friend</div>
+<div id="words" class="fade glow"><span class="nw">Wishing you happiness</span> <span class="nw">every single day</span><br><span class="nw">my best friend</span></div>
 
 <div id="gift" role="button" aria-label="gift"></div>
 <div id="giftTip" class="fade glow">Open your gift</div>
@@ -112,10 +113,6 @@
 <audio id="song" src="song.mp3" preload="auto" playsinline></audio>
 
 <script>
-// font choice (preview links use ?font=a|b|c)
-const FONTS = { a:["'Dancing Script', cursive", 'normal'], b:["'Cormorant Garamond', serif", 'italic'], c:["'Playfair Display', serif", 'italic'] };
-{ const f = FONTS[new URLSearchParams(location.search).get('font')];
-  if (f) { document.documentElement.style.setProperty('--font', f[0]); document.documentElement.style.setProperty('--fstyle', f[1]); } }
 const $ = s => document.querySelector(s);
 const cv = $('#cv'); let ctx = cv.getContext('2d');
 let W, H, DPR, S, CX, CY, homeCX, homeCY;
