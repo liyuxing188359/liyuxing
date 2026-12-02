@@ -1,5 +1,5 @@
 // Tiny star-particle 3D renderer for the decoration previews.
-const C = { PINK:[243,196,251], WHITE:[255,255,255], LILAC:[195,174,214], TEAL:[127,219,218], GOLD:[214,166,78], ROSE:[236,150,214], CREAM:[255,240,214] };
+const C = { PINK:[243,196,251], WHITE:[255,255,255], LILAC:[195,174,214], TEAL:[127,219,218], GOLD:[214,166,78], RG:[200,140,52], ROSE:[236,150,214], CREAM:[255,240,214] };
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
 function pick() { const r = Math.random(); return r < .6 ? C.PINK : r < .85 ? C.WHITE : r < .95 ? C.LILAC : C.TEAL; }
@@ -76,19 +76,19 @@ class Model {
   ribbon(b, y0, y1, lidB, lidY1, w) {
     for (const [ax, sgn] of [['x', 1], ['x', -1], ['z', 1], ['z', -1]]) for (let i = 0; i < 170; i++) {
       const u = rnd(-w, w), y = rnd(y0, y1), bb = y > lidY1 - (lidY1 - y1) - .001 && y >= y1 ? lidB : b;
-      if (ax === 'x') this.add(sgn * (b + .012), y, u, sgn, 0, 0, 1.3, C.GOLD, 1); else this.add(u, y, sgn * (b + .012), 0, 0, sgn, 1.3, C.GOLD, 1);
+      if (ax === 'x') this.add(sgn * (b + .012), y, u, sgn, 0, 0, 1.3, C.RG, 1); else this.add(u, y, sgn * (b + .012), 0, 0, sgn, 1.3, C.RG, 1);
     }
-    for (const sgn of [1, -1]) for (let i = 0; i < 100; i++) { const u = rnd(-w, w); this.add(sgn * (lidB + .012), rnd(y1, lidY1), u, sgn, 0, 0, 1.6, C.GOLD, 1); this.add(u, rnd(y1, lidY1), sgn * (lidB + .012), 0, 0, sgn, 1.6, C.GOLD, 1); }
-    for (let i = 0; i < 260; i++) { const u = rnd(-lidB, lidB), v = rnd(-w, w); this.add(u, lidY1 + .005, v, 0, 1, 0, 1.3, C.GOLD, 1); this.add(v, lidY1 + .005, u, 0, 1, 0, 1.3, C.GOLD, 1); }
+    for (const sgn of [1, -1]) for (let i = 0; i < 100; i++) { const u = rnd(-w, w); this.add(sgn * (lidB + .012), rnd(y1, lidY1), u, sgn, 0, 0, 1.6, C.RG, 1); this.add(u, rnd(y1, lidY1), sgn * (lidB + .012), 0, 0, sgn, 1.6, C.RG, 1); }
+    for (let i = 0; i < 260; i++) { const u = rnd(-lidB, lidB), v = rnd(-w, w); this.add(u, lidY1 + .005, v, 0, 1, 0, 1.3, C.RG, 1); this.add(v, lidY1 + .005, u, 0, 1, 0, 1.3, C.RG, 1); }
   }
   bow(y, s) {
     for (const side of [1, -1]) for (let i = 0; i < 170; i++) {      // two loops leaning outwards
       const t = i / 260 * TAU, lx = side * (s * .55 + s * .5 * Math.cos(t)), ly = s * .35 * Math.sin(t) * .9 + s * .3 * (1 + Math.cos(t)) * .5;
       const th = rnd(-.03, .03);
-      this.add(lx * .72 + th, y + Math.abs(ly) + .02, lx * .72 - th, 0, 1, 0, 1.7, i % 3 ? C.GOLD : C.CREAM, 1);
+      this.add(lx * .72 + th, y + Math.abs(ly) + .02, lx * .72 - th, 0, 1, 0, 1.7, i % 3 ? C.RG : C.CREAM, 1);
     }
     for (let i = 0; i < 40; i++) this.add(rnd(-.04, .04), y + rnd(.02, .08), rnd(-.04, .04), 0, 1, 0, 2.2, C.CREAM, 1);
-    for (const side of [1, -1]) for (let i = 0; i < 50; i++) { const t = i / 50; this.add(side * (.05 + t * s * .5), y + .01, side * -(t * s * .6), 0, 1, 0, 1.5, C.GOLD, 1); }
+    for (const side of [1, -1]) for (let i = 0; i < 50; i++) { const t = i / 50; this.add(side * (.05 + t * s * .5), y + .01, side * -(t * s * .6), 0, 1, 0, 1.5, C.RG, 1); }
   }
   curlFeet(b, y0) {               // little gold feet at each corner, curling up and out
     for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) for (let i = 0; i < 90; i++) {
@@ -112,7 +112,7 @@ function runScene(canvas, model, opt = {}) {
   const ctx = canvas.getContext('2d'), pitch = opt.pitch ?? .6, tz = opt.tilt || 0, cT = Math.cos(tz), sT = Math.sin(tz), cosP = Math.cos(pitch), sinP = Math.sin(pitch), D = 4.2;
   const bcv = document.createElement('canvas'), bctx = bcv.getContext('2d'), BL = 8;
   let W, H, S, CX, CY, rot = opt.rot0 || 0;
-  function size() { const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height;
+  function size() { const d = Math.min(devicePixelRatio || 1, 2); W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); S = Math.min(W, H) * (opt.scale || .36); CX = W / 2; CY = H * (opt.cy || .56);
     bcv.width = Math.ceil(W / BL); bcv.height = Math.ceil(H / BL); }
   size(); addEventListener('resize', size);
@@ -127,7 +127,7 @@ function runScene(canvas, model, opt = {}) {
       if (b.type === 'cyl') { const M = 40, T = [], B = [];
         for (let i = 0; i < M; i++) { const a = i / M * TAU; T.push(proj(b.r * Math.cos(a), b.y0 + b.h, b.r * Math.sin(a), ca, sa)); B.push(proj(b.r * Math.cos(a), b.y0, b.r * Math.sin(a), ca, sa)); }
         for (let i = 0; i < M; i++) { const j = (i + 1) % M; poly.push([T[i], T[j], B[j], B[i]]); } top = T;
-      } else { const c = (x, y, z) => proj(x, y, z, ca, sa), q = b.b;
+      } else { const L = b.lid ? model.lift || 0 : 0, c = (x, y, z) => proj(x, y + L, z, ca, sa), q = b.b;
         const T = [c(q, b.y1, q), c(q, b.y1, -q), c(-q, b.y1, -q), c(-q, b.y1, q)], B = [c(q, b.y0, q), c(q, b.y0, -q), c(-q, b.y0, -q), c(-q, b.y0, q)];
         for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; poly.push([T[i], T[j], B[j], B[i]]); } poly.push(B); top = T; }
       bctx.fillStyle = b.type === 'box' ? 'rgba(214,120,196,.88)' : 'rgba(160,100,180,.6)'; 
@@ -137,12 +137,13 @@ function runScene(canvas, model, opt = {}) {
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bcv, 0, 0, W, H);
   }
   function frame(t) {
+    if (model.stopped) return;
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
     rot += .0045; const ca = Math.cos(rot), sa = Math.sin(rot);
     ctx.globalCompositeOperation = 'lighter'; glow(CX, CY - S * .1, S * 1.3, '243,196,251', .14);
     const front = [];
     for (const p of model.pts) {
-      const q = proj(p.x, p.y, p.z, ca, sa);
+      const q = proj(p.x, p.y + (p.lid ? model.lift || 0 : 0), p.z, ca, sa);
       const nxr = p.nx * ca + p.nz * sa, nz1 = -p.nx * sa + p.nz * ca, nyt = nxr * sT + p.ny * cT, nz2 = -nyt * sinP + nz1 * cosP;    // facing the viewer?
       const tw = .55 + .45 * Math.sin(t * .004 + p.tw);
       if (nz2 < .05) front.push([p, q, tw]); else dot(q.sx, q.sy, p.size * 1.3 * q.k, p.col, .1 * tw);
@@ -188,5 +189,7 @@ const VARIANTS = {
     m.boxFaces(b, -.55, .2, 1100, .14, false); m.boxFaces(b + .06, .36, .53, 600, .18, true);
     m.ribbon(b, -.55, .2, b + .06, .53, .07); m.bow(.53, .42);
     for (let i = 0; i < 260; i++) m.add(rnd(-b, b) * .9, rnd(.2, .36), rnd(-b, b) * .9, 0, 1, 0, rnd(1, 2.2), Math.random() < .5 ? C.GOLD : C.CREAM, 1);
+    for (const p of m.pts) if (p.y >= .355) p.lid = 1;          // lid can be lifted when the gift opens
+    for (const b of m.bodies) if (b.y0 >= .355) b.lid = 1;
     return m; },
 };
