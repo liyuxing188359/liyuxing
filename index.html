@@ -104,7 +104,7 @@
 <!-- SONG: put the recording next to this file as song.mp3 (until then a music-box melody plays) -->
 <audio id="song" src="song.mp3" preload="auto" playsinline></audio>
 
-<script src="p3d.js?v=3"></script>
+<script src="p3d.js?v=5"></script>
 <script>
 const $ = s => document.querySelector(s);
 const cv = $('#cv'); let ctx = cv.getContext('2d');
@@ -125,7 +125,26 @@ let sky = [];
 function makeSky() {
   sky = Array.from({ length: Math.round(W * H / 3000) }, () => ({
     x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + .3,
-    pink: Math.random() < .35, sp: .5 + Math.random() * 2, ph: Math.random() * 7 }));
+    pink: Math.random() < .35, sp: .5 + Math.random() * 2, ph: Math.random() * 7,
+    vx: -(.04 + Math.random() * .12), vy: .02 + Math.random() * .06 }));   // slow drift; nearer (bigger) stars move a bit faster
+  for (const s of sky) { s.vx *= s.r; s.vy *= s.r; }
+}
+let shooting = null, nextShoot = 2500;
+function drawSky(t, dt) {
+  for (const s of sky) {
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.x < -2) s.x += W + 4; if (s.y > H + 2) s.y -= H + 4;
+    dot(s.x, s.y, s.r, s.pink ? PINK : WHITE, .2 + .8 * (.5 + .5 * Math.sin(t * .0015 * s.sp + s.ph)));
+  }
+  // an occasional shooting star
+  if (!shooting && t > nextShoot) { shooting = { x: Math.random() * W * .8 + W * .2, y: Math.random() * H * .4, life: 1 }; nextShoot = t + 5000 + Math.random() * 6000; }
+  if (shooting) {
+    const sh = shooting; sh.x -= 7 * dt; sh.y += 3.5 * dt; sh.life -= .018 * dt;
+    const g = ctx.createLinearGradient(sh.x, sh.y, sh.x + 90, sh.y - 45);
+    g.addColorStop(0, `rgba(255,240,250,${Math.max(0, sh.life)})`); g.addColorStop(1, 'rgba(243,196,251,0)');
+    ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(sh.x, sh.y); ctx.lineTo(sh.x + 90, sh.y - 45); ctx.stroke();
+    if (sh.life <= 0) shooting = null;
+  }
 }
 
 /* ---------- the cake, made of stars ---------- */
@@ -311,7 +330,7 @@ function frame(t) {
   const dt = Math.min(3, Math.max(.2, (t - (last || t - 16.7)) / 16.7)); last = t;
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.fillStyle = '#0A0A0F'; ctx.fillRect(0, 0, W, H);
-  for (const s of sky) dot(s.x, s.y, s.r, s.pink ? PINK : WHITE, .3 + .6 * (.5 + .5 * Math.sin(t * .001 * s.sp + s.ph)));
+  drawSky(t, dt);
 
   if (phase !== 'landing') {
     cakeAlpha = Math.min(1, cakeAlpha + .012 * dt);
