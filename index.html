@@ -112,7 +112,7 @@
 <!-- SONG: put the recording next to this file as song.mp3 (until then a music-box melody plays) -->
 <audio id="song" src="song.mp3" preload="auto" playsinline></audio>
 
-<script src="p3d.js?v=9"></script>
+<script src="p3d.js?v=10"></script>
 <script>
 const $ = s => document.querySelector(s);
 const cv = $('#cv'); let ctx = cv.getContext('2d');
@@ -301,7 +301,9 @@ function openGift() {
       c: Math.random() < .55 ? GOLD : Math.random() < .5 ? PINK : WHITE, life: 1 }); }
   setTimeout(() => { $('#gift').style.transition = 'opacity 1s ease'; $('#gift').style.opacity = 0; $('#photo').classList.add('on'); }, 1100);
   setTimeout(() => { giftModel.stopped = true; }, 2400);
-  setTimeout(startGame, 4500);     // a slow shooting star crossing the sky is the invitation to play
+  // after ~5s the photo (and the blessing above it) gently fold away, then a slow shooting star invites her to play
+  setTimeout(() => { $('#photo').classList.remove('on'); $('#words').classList.remove('on'); }, 6100);
+  setTimeout(startGame, 7600);
 }
 $('#gift').addEventListener('click', openGift);
 $('#giftTip').addEventListener('click', openGift);
@@ -428,10 +430,11 @@ function startGame() {
   nextFall = performance.now();
 }
 function spawnStar() {
-  const fromLeft = Math.random() < .5, sp = caught ? 1.5 + Math.random() * .7 : 1.2;     // slow enough to tap comfortably
+  const fromLeft = Math.random() < .5, sp = caught ? 1.5 + Math.random() * .7 : .8;     // slow enough to tap comfortably
   falling.push({ x: fromLeft ? -20 : W + 20, y: H * (.08 + Math.random() * .45), vx: (fromLeft ? 1 : -1) * sp, vy: sp * (.35 + Math.random() * .3), trail: [] });
 }
 function catchAt(x, y) {
+  if (caught >= WISHES.length) return;
   let best = -1, bd = 1e9;
   falling.forEach((f, i) => { const d = Math.hypot(f.x - x, f.y - y); if (d < bd) { bd = d; best = i; } });
   if (best < 0 || bd > Math.max(70, Math.min(W, H) * .12)) return;
@@ -447,7 +450,8 @@ function catchAt(x, y) {
 }
 addEventListener('pointerdown', e => { if (phase === 'game') catchAt(e.clientX, e.clientY); });
 function startHeart() {
-  phase = 'heart';
+  if (heart) return;
+  phase = 'heart'; falling = [];
   const cx = W / 2, cy = H * .42, sc = Math.min(W, H) * .022, nE = 1100, nF = 380;
   heart = Array.from({ length: nE + nF }, (_, i) => {
     const edge = i < nE, t = edge ? (i / nE) * 6.283 + Math.random() * .004 : Math.random() * 6.283;
@@ -458,16 +462,16 @@ function startHeart() {
       r: edge ? 1.7 + Math.random() * 1.3 : .7 + Math.random() * .9,
       c: Math.random() < (edge ? .8 : .6) ? PINK : WHITE, tw: Math.random() * 7 };
   });
-  setTimeout(() => $('#finale').classList.add('on'), 2600);
+  setTimeout(() => $('#finale').classList.add('on'), 4000);
 }
 function drawGame(t, dt) {
   if (phase === 'game') {
-    if (t > nextFall && falling.length < (caught ? 2 : 1)) { spawnStar(); nextFall = t + (caught ? 1600 + Math.random() * 1800 : 3500); }
+    if (caught < WISHES.length && t > nextFall && falling.length < (caught ? 2 : 1)) { spawnStar(); nextFall = t + (caught ? 1600 + Math.random() * 1800 : 3500); }
     ctx.globalCompositeOperation = 'lighter';
     for (const f of falling) {
-      f.x += f.vx * dt; f.y += f.vy * dt; f.trail.unshift([f.x, f.y]); if (f.trail.length > 26) f.trail.pop();
-      f.trail.forEach(([x, y], i) => dot(x, y, 2.6 * (1 - i / 26), PINK, .7 * (1 - i / 26)));
-      glowDot(f.x, f.y, 26, [243,196,251], .55); glowDot(f.x, f.y, 9, [255,255,255], .95);
+      f.x += f.vx * dt; f.y += f.vy * dt; const TL = caught ? 26 : 70; f.trail.unshift([f.x, f.y]); if (f.trail.length > TL) f.trail.pop();
+      f.trail.forEach(([x, y], i) => dot(x, y, (caught ? 2.6 : 3.4) * (1 - i / TL), PINK, .7 * (1 - i / TL)));
+      const big = caught ? 1 : 1.5; glowDot(f.x, f.y, 26 * big, [243,196,251], .55); glowDot(f.x, f.y, 9 * big, [255,255,255], .95);
     }
     falling = falling.filter(f => f.x > -60 && f.x < W + 60 && f.y < H + 60);
     // five little stars at the bottom light up as she catches them
@@ -480,8 +484,8 @@ function drawGame(t, dt) {
   if (heart) {
     ctx.globalCompositeOperation = 'lighter';
     for (const p of heart) {
-      p.x += (p.tx - p.x) * .035 * dt; p.y += (p.ty - p.y) * .035 * dt;
-      const beat = 1 + .04 * Math.max(0, Math.sin(t * .006)) ** 6;      // a soft heartbeat
+      p.x += (p.tx - p.x) * .016 * dt; p.y += (p.ty - p.y) * .016 * dt;
+      const beat = 1 + .025 * Math.max(0, Math.sin(t * .006)) ** 6;      // a soft heartbeat
       const x = W / 2 + (p.x - W / 2) * beat, y = H * .42 + (p.y - H * .42) * beat;
       if (p.edge) { if (p.tw < .9) glowDot(x, y, 10, [243,196,251], .16); dot(x, y, p.r, p.c, .8 + .2 * Math.sin(t * .004 + p.tw)); }
       else dot(x, y, p.r, p.c, .4 + .4 * Math.sin(t * .004 + p.tw));
