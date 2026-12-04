@@ -62,12 +62,19 @@
   #giftTip.on { animation:breathe 2.6s ease-in-out infinite; }
 
   /* photo */
-  #photo { position:fixed; left:50%; top:56%; transform:translate(-50%,-50%) scale(.3); opacity:0; transition:all 1.2s cubic-bezier(.2,1.2,.4,1); pointer-events:none;
+  #photo { position:fixed; left:50%; top:52%; transform:translate(-50%,-50%) scale(.3); opacity:0; transition:all 1.2s cubic-bezier(.2,1.2,.4,1); pointer-events:none;
     padding:12px; border-radius:18px; background:rgba(255,255,255,.06); border:1px solid rgba(243,196,251,.45);
     box-shadow:0 0 40px rgba(243,196,251,.35); }
+  #catchTip { position:fixed; left:50%; transform:translateX(-50%); bottom:max(5vh, env(safe-area-inset-bottom)); padding:8px 14px;
+    font-size:28px; white-space:nowrap; background:none; border:0; color:var(--pink); cursor:pointer; }
+  #catchTip.on { animation:breathe 2.6s ease-in-out infinite; }
+  #wishLine { position:fixed; left:50%; top:42%; transform:translate(-50%,-50%); width:min(90vw, 900px); text-align:center;
+    font-size:clamp(34px, 5vw, 64px); line-height:1.3; transition:opacity 1s ease; text-wrap:balance; }
+  #finale { position:fixed; left:50%; top:76%; transform:translate(-50%,-50%); width:min(90vw, 900px); text-align:center;
+    font-size:clamp(36px, 5.4vw, 68px); line-height:1.3; }
   #photo.on { opacity:1; transform:translate(-50%,-50%) scale(1); pointer-events:auto; }
-  #photo img { display:block; max-width:min(82vw, 720px); max-height:62vh; border-radius:10px; }
-  #photo .ph { width:min(70vw, 420px); aspect-ratio:4/5; max-height:60vh; border-radius:10px; border:1px dashed rgba(127,219,218,.6);
+  #photo img { display:block; max-width:min(82vw, 720px); max-height:58vh; border-radius:10px; }
+  #photo .ph { width:min(70vw, 420px); aspect-ratio:4/5; max-height:56vh; border-radius:10px; border:1px dashed rgba(127,219,218,.6);
     display:flex; align-items:center; justify-content:center; color:var(--teal); font-size:30px; text-align:center; padding:20px; }
 </style>
 </head>
@@ -101,10 +108,15 @@
   <img id="photoImg" src="photo.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'✦ photo goes here ✦'}))">
 </div>
 
+<div id="catchTip" class="fade glow">Catch a falling star ♡</div>
+<div id="wishLine" class="fade glow"></div>
+<!-- FINALE: the last line after all stars are caught -->
+<div id="finale" class="fade glow">I'm so lucky to have you</div>
+
 <!-- SONG: put the recording next to this file as song.mp3 (until then a music-box melody plays) -->
 <audio id="song" src="song.mp3" preload="auto" playsinline></audio>
 
-<script src="p3d.js?v=6"></script>
+<script src="p3d.js?v=7"></script>
 <script>
 const $ = s => document.querySelector(s);
 const cv = $('#cv'); let ctx = cv.getContext('2d');
@@ -261,6 +273,7 @@ addEventListener('pointerdown', e => {
 
 // 3) the cake opens into a cloud of stars around the words
 function scatter() {
+  $('#songCard').classList.remove('on'); $('#wishCard').classList.remove('on');
   phase = 'done'; burstT = performance.now();
   for (const p of pts) {
     const u = Math.random() * 2 - 1, a = Math.random() * 6.283, s2 = Math.sqrt(1 - u * u);
@@ -292,6 +305,7 @@ function openGift() {
       c: Math.random() < .55 ? GOLD : Math.random() < .5 ? PINK : WHITE, life: 1 }); }
   setTimeout(() => { $('#gift').style.transition = 'opacity 1s ease'; $('#gift').style.opacity = 0; $('#photo').classList.add('on'); }, 1100);
   setTimeout(() => { giftModel.stopped = true; }, 2400);
+  setTimeout(() => $('#catchTip').classList.add('on'), 5000);
 }
 $('#gift').addEventListener('click', openGift);
 $('#giftTip').addEventListener('click', openGift);
@@ -341,8 +355,9 @@ function frame(t) {
   drawSky(t, dt);
 
   if (phase !== 'landing') {
-    cakeAlpha = Math.min(1, cakeAlpha + .012 * dt);
-    const after = phase === 'done' || phase === 'gift' || phase === 'opened';
+    if (phase !== 'game' && phase !== 'heart') cakeAlpha = Math.min(1, cakeAlpha + .012 * dt);
+    const after = phase === 'done' || phase === 'gift' || phase === 'opened' || phase === 'game' || phase === 'heart';
+    if (phase === 'game' || phase === 'heart') cakeAlpha = Math.max(0, cakeAlpha - .02 * dt);
     if (after) {                       // the star cloud drifts to the middle of the screen
       bodyAlpha = Math.max(0, bodyAlpha - .03 * dt);
       CX += (W / 2 - CX) * .03 * dt; CY += (H / 2 - CY) * .03 * dt;
@@ -390,6 +405,7 @@ function frame(t) {
     }
     smoke = smoke.filter(s => s.life > 0);
   }
+  drawGame(t, dt);
   // gift sparkles
   ctx.globalCompositeOperation = 'lighter';
   for (const p of sparks) {
@@ -401,7 +417,79 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 resize(); requestAnimationFrame(frame);
-window.__bday = { get phase() { return phase; }, blowOut, openGift };
+/* ---------- catch the falling stars (no score, no losing) ---------- */
+// WISHES: one short line per star she catches
+const WISHES = [
+  'May all your dreams come true',
+  'May you always feel loved',
+  'May every year be brighter than the last',
+  'Stay as sweet as you are',
+  'Here\'s to many more adventures together',
+];
+let falling = [], caught = 0, nextFall = 0, heart = null, wishTimer = 0;
+function startGame() {
+  if (phase !== 'opened') return; phase = 'game';
+  $('#catchTip').classList.remove('on'); $('#photo').classList.remove('on'); $('#words').classList.remove('on');
+  nextFall = performance.now() + 900;
+}
+$('#catchTip').addEventListener('click', startGame);
+function spawnStar() {
+  const fromLeft = Math.random() < .5, sp = 2.2 + Math.random() * 1.2;     // slow enough to tap comfortably
+  falling.push({ x: fromLeft ? -20 : W + 20, y: H * (.08 + Math.random() * .45), vx: (fromLeft ? 1 : -1) * sp, vy: sp * (.35 + Math.random() * .3), trail: [] });
+}
+function catchAt(x, y) {
+  let best = -1, bd = 1e9;
+  falling.forEach((f, i) => { const d = Math.hypot(f.x - x, f.y - y); if (d < bd) { bd = d; best = i; } });
+  if (best < 0 || bd > Math.max(70, Math.min(W, H) * .12)) return;
+  const f = falling.splice(best, 1)[0];
+  for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, s = 1 + Math.random() * 4;
+    sparks.push({ x: f.x, y: f.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, r: 1 + Math.random() * 2, c: Math.random() < .6 ? PINK : WHITE, life: 1 }); }
+  caught++;
+  const el = $('#wishLine'); el.classList.remove('on'); clearTimeout(wishTimer);
+  setTimeout(() => { el.textContent = WISHES[caught - 1]; el.classList.add('on'); }, 300);
+  if (caught >= WISHES.length) setTimeout(() => { el.classList.remove('on'); setTimeout(startHeart, 900); }, 3400);
+  else wishTimer = setTimeout(() => el.classList.remove('on'), 3400);
+}
+addEventListener('pointerdown', e => { if (phase === 'game') catchAt(e.clientX, e.clientY); });
+function startHeart() {
+  phase = 'heart';
+  const n = 420, cx = W / 2, cy = H * .42, sc = Math.min(W, H) * .022;
+  heart = Array.from({ length: n }, (_, i) => {
+    const t = i / n * 6.283, edge = i % 3 !== 0, k = edge ? 1 : Math.sqrt(Math.random());
+    const hx = 16 * Math.sin(t) ** 3, hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+    return { x: Math.random() * W, y: Math.random() * H, tx: cx + hx * sc * k, ty: cy + hy * sc * k, r: edge ? 1.6 + Math.random() : .8 + Math.random(),
+      c: Math.random() < .7 ? PINK : WHITE, tw: Math.random() * 7 };
+  });
+  setTimeout(() => $('#finale').classList.add('on'), 2600);
+}
+function drawGame(t, dt) {
+  if (phase === 'game') {
+    if (t > nextFall && falling.length < 2) { spawnStar(); nextFall = t + 1400 + Math.random() * 1600; }
+    ctx.globalCompositeOperation = 'lighter';
+    for (const f of falling) {
+      f.x += f.vx * dt; f.y += f.vy * dt; f.trail.unshift([f.x, f.y]); if (f.trail.length > 26) f.trail.pop();
+      f.trail.forEach(([x, y], i) => dot(x, y, 2.6 * (1 - i / 26), PINK, .7 * (1 - i / 26)));
+      glowDot(f.x, f.y, 26, [243,196,251], .55); glowDot(f.x, f.y, 9, [255,255,255], .95);
+    }
+    falling = falling.filter(f => f.x > -60 && f.x < W + 60 && f.y < H + 60);
+    // five little stars at the bottom light up as she catches them
+    for (let i = 0; i < WISHES.length; i++) {
+      const x = W / 2 + (i - (WISHES.length - 1) / 2) * 26, y = H - Math.max(40, H * .06);
+      dot(x, y, i < caught ? 3.2 : 2, i < caught ? PINK : [120,100,130], i < caught ? 1 : .6);
+      if (i < caught) glowDot(x, y, 12, [243,196,251], .4);
+    }
+  }
+  if (heart) {
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of heart) {
+      p.x += (p.tx - p.x) * .035 * dt; p.y += (p.ty - p.y) * .035 * dt;
+      const beat = 1 + .04 * Math.max(0, Math.sin(t * .006)) ** 6;      // a soft heartbeat
+      const x = W / 2 + (p.x - W / 2) * beat, y = H * .42 + (p.y - H * .42) * beat;
+      dot(x, y, p.r, p.c, .55 + .45 * Math.sin(t * .004 + p.tw));
+    }
+  }
+}
+window.__bday = { get phase() { return phase; }, blowOut, openGift, startGame, catchAt, get falling() { return falling; } };
 </script>
 </body>
 </html>
