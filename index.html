@@ -112,7 +112,7 @@
 <!-- SONG: put the recording next to this file as song.mp3 (until then a music-box melody plays) -->
 <audio id="song" src="song.mp3" preload="auto" playsinline></audio>
 
-<script src="p3d.js?v=10"></script>
+<script src="p3d.js?v=11"></script>
 <script>
 const $ = s => document.querySelector(s);
 const cv = $('#cv'); let ctx = cv.getContext('2d');
@@ -452,7 +452,7 @@ addEventListener('pointerdown', e => { if (phase === 'game') catchAt(e.clientX, 
 function startHeart() {
   if (heart) return;
   phase = 'heart'; falling = [];
-  const cx = W / 2, cy = H * .42, sc = Math.min(W, H) * .022, nE = 1100, nF = 380;
+  const cx = W / 2, cy = H * .42, sc = Math.min(W, H) * .016, nE = 900, nF = 380;
   heart = Array.from({ length: nE + nF }, (_, i) => {
     const edge = i < nE, t = edge ? (i / nE) * 6.283 + Math.random() * .004 : Math.random() * 6.283;
     // outline: a thick, dense band of stars; inside: a soft scatter
@@ -472,6 +472,15 @@ function drawGame(t, dt) {
       f.x += f.vx * dt; f.y += f.vy * dt; const TL = caught ? 26 : 70; f.trail.unshift([f.x, f.y]); if (f.trail.length > TL) f.trail.pop();
       f.trail.forEach(([x, y], i) => dot(x, y, (caught ? 2.6 : 3.4) * (1 - i / TL), PINK, .7 * (1 - i / TL)));
       const big = caught ? 1 : 1.5; glowDot(f.x, f.y, 26 * big, [243,196,251], .55); glowDot(f.x, f.y, 9 * big, [255,255,255], .95);
+      if (!caught) {     // the first star carries a little hint along with it
+        f.age = (f.age || 0) + dt; const a = Math.min(1, f.age / 40);
+        ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a;
+        ctx.font = `500 ${Math.round(Math.max(18, Math.min(26, W * .05)))}px "Dancing Script", cursive`;
+        const txt = 'tap the shooting star \u2661', hw = ctx.measureText(txt).width / 2 + 12;
+        ctx.textAlign = 'center'; ctx.fillStyle = '#F3C4FB'; ctx.shadowColor = 'rgba(243,196,251,.8)'; ctx.shadowBlur = 12;
+        ctx.fillText(txt, Math.max(hw, Math.min(W - hw, f.x)), f.y + 46); ctx.restore();
+        ctx.globalCompositeOperation = 'lighter';
+      }
     }
     falling = falling.filter(f => f.x > -60 && f.x < W + 60 && f.y < H + 60);
     // five little stars at the bottom light up as she catches them
