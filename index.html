@@ -104,7 +104,7 @@
 <!-- SONG: put the recording next to this file as song.mp3 (until then a music-box melody plays) -->
 <audio id="song" src="song.mp3" preload="auto" playsinline></audio>
 
-<script src="p3d.js?v=5"></script>
+<script src="p3d.js?v=6"></script>
 <script>
 const $ = s => document.querySelector(s);
 const cv = $('#cv'); let ctx = cv.getContext('2d');
@@ -123,9 +123,9 @@ addEventListener('resize', resize);
 /* ---------- sky ---------- */
 let sky = [];
 function makeSky() {
-  sky = Array.from({ length: Math.round(W * H / 3000) }, () => ({
+  sky = Array.from({ length: Math.round(W * H / 2600) }, () => ({
     x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + .3,
-    pink: Math.random() < .35, sp: .5 + Math.random() * 2, ph: Math.random() * 7,
+    pink: Math.random() < .35, sp: .6 + Math.random() * 2.8, ph: Math.random() * 7,
     vx: -(.04 + Math.random() * .12), vy: .02 + Math.random() * .06 }));   // slow drift; nearer (bigger) stars move a bit faster
   for (const s of sky) { s.vx *= s.r; s.vy *= s.r; }
 }
@@ -134,7 +134,15 @@ function drawSky(t, dt) {
   for (const s of sky) {
     s.x += s.vx * dt; s.y += s.vy * dt;
     if (s.x < -2) s.x += W + 4; if (s.y > H + 2) s.y -= H + 4;
-    dot(s.x, s.y, s.r, s.pink ? PINK : WHITE, .2 + .8 * (.5 + .5 * Math.sin(t * .0015 * s.sp + s.ph)));
+    // stronger twinkle: each star on its own rhythm, dips nearly dark and peaks bright
+    const w = Math.pow(.5 + .5 * Math.sin(t * .0022 * s.sp + s.ph), 2.2), a = .06 + .94 * w, c = s.pink ? PINK : WHITE;
+    dot(s.x, s.y, s.r * (.85 + .3 * w), c, a);
+    if (s.r > 1.05 && w > .7) {        // the bigger stars flare softly at their peak
+      const f = (w - .7) / .3, L = s.r * 6 * f;
+      glowDot(s.x, s.y, s.r * 5, c, .3 * f);
+      ctx.globalAlpha = .5 * f; ctx.strokeStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.lineWidth = .6;
+      ctx.beginPath(); ctx.moveTo(s.x - L, s.y); ctx.lineTo(s.x + L, s.y); ctx.moveTo(s.x, s.y - L); ctx.lineTo(s.x, s.y + L); ctx.stroke();
+    }
   }
   // an occasional shooting star
   if (!shooting && t > nextShoot) { shooting = { x: Math.random() * W * .8 + W * .2, y: Math.random() * H * .4, life: 1 }; nextShoot = t + 5000 + Math.random() * 6000; }
