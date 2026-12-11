@@ -102,7 +102,7 @@
 
 <div id="photo">
   <!-- PHOTO: put the picture next to this file as photo.jpg -->
-  <img id="photoImg" src="photo.jpg?v=14" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'✦ photo goes here ✦'}))">
+  <img id="photoImg" src="photo.jpg?v=15" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'✦ photo goes here ✦'}))">
 </div>
 
 <div id="wishLine" class="fade glow"></div>
@@ -110,16 +110,16 @@
 <div id="finale" class="fade glow">Thank you for becoming my friend</div>
 
 <!-- SONG: put the recording next to this file as song.mp3 (until then a music-box melody plays) -->
-<audio id="song" src="song.mp3?v=14" preload="auto" playsinline></audio>
+<audio id="song" src="song.mp3?v=15" preload="auto" playsinline></audio>
 
-<script src="p3d.js?v=14"></script>
+<script src="p3d.js?v=15"></script>
 <script>
 const $ = s => document.querySelector(s);
 const cv = $('#cv'); let ctx = cv.getContext('2d');
 let W, H, DPR, S, CX, CY, homeCX, homeCY;
 const wide = () => W > H;
 function resize() {
-  DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  DPR = Math.min(devicePixelRatio || 1, DPR_CAP); W = innerWidth; H = innerHeight;
   cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (wide()) { S = Math.min(W * 0.235, H * 0.35, 360); homeCX = W * 0.32; homeCY = H * 0.55; }
   else { S = Math.min(W * 0.42, H * 0.23, 300); homeCX = W / 2; homeCY = H * 0.37; }
@@ -148,7 +148,7 @@ function drawSky(t, dt) {
     if (s.r > 1.05 && w > .7) {        // the bigger stars flare softly at their peak
       const f = (w - .7) / .3, L = s.r * 6 * f;
       glowDot(s.x, s.y, s.r * 5, c, .3 * f);
-      ctx.globalAlpha = .5 * f; ctx.strokeStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.lineWidth = .6;
+      ctx.globalAlpha = .5 * f; ctx.strokeStyle = rgbOf(c); ctx.lineWidth = .6;
       ctx.beginPath(); ctx.moveTo(s.x - L, s.y); ctx.lineTo(s.x + L, s.y); ctx.moveTo(s.x, s.y - L); ctx.lineTo(s.x, s.y + L); ctx.stroke();
     }
   }
@@ -184,8 +184,9 @@ function tier(r, y0, h, nSide, nTop, nRim) {
     add(r * 1.005 * Math.cos(a), d, r * 1.005 * Math.sin(a), 1.4, WHITE, 1);
   }
 }
-tier(1.0, -0.62, 0.55, 3200, 1500, 200);
-tier(0.66, -0.07, 0.42, 1900, 850, 150);
+const PK = LOW ? .6 : 1;   // star density (lower on phones)
+tier(1.0, -0.62, 0.55, 3200 * PK, 1500 * PK, 200);
+tier(0.66, -0.07, 0.42, 1900 * PK, 850 * PK, 150);
 const TIERS = [[1.0, -0.62, 0.55], [0.66, -0.07, 0.42]];
 // lace & pearl decoration (built with the shared star helpers, then folded into the cake's stars)
 { const m = new Model();
@@ -195,7 +196,7 @@ const TIERS = [[1.0, -0.62, 0.55], [0.66, -0.07, 0.42]];
     pts.push({ x: q.x, y: q.y, z: q.z, size: q.size, col: q.col, kind: 1, tier: (r > .8 || q.y < -.05) ? 0 : 1, top: r < .5, tw: q.tw }); } }
 curTier = -1;
 for (let i = 0; i < 180; i++) { const a = i / 180 * 6.283; add(1.22 * Math.cos(a), -0.66, 1.22 * Math.sin(a), 1.3, LILAC, 1); }
-const ring = Array.from({ length: 420 }, () => ({ a: Math.random() * 6.283, r: 1.55 + Math.random() * .5, y: (Math.random() - .5) * .12,
+const ring = Array.from({ length: Math.round(420 * PK) }, () => ({ a: Math.random() * 6.283, r: 1.55 + Math.random() * .5, y: (Math.random() - .5) * .12,
   size: .5 + Math.random() * 1.4, col: Math.random() < .5 ? PINK : Math.random() < .5 ? WHITE : TEAL, sp: .6 + Math.random() * .6, tw: Math.random() * 7 }));
 const candle = { x: 0, z: 0, top: .83, lit: true, ph: Math.random() * 7 };
 curTier = 2;
@@ -312,14 +313,21 @@ $('#giftTip').addEventListener('click', openGift);
 /* ---------- drawing ---------- */
 function dot(x, y, r, c, a) {
   if (!(r > 0) || !(a > 0)) return;
-  ctx.globalAlpha = a; ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+  ctx.globalAlpha = a; ctx.fillStyle = rgbOf(c);
   ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
 }
+// soft glow: one pre-drawn radial sprite per colour, stamped with drawImage (much cheaper than a new gradient each time)
+const glowSprites = {};
+function glowSprite(c) {
+  const k = c.join(); if (glowSprites[k]) return glowSprites[k];
+  const n = 128, s = document.createElement('canvas'); s.width = s.height = n; const g2 = s.getContext('2d');
+  const g = g2.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+  g.addColorStop(0, `rgba(${k},1)`); g.addColorStop(1, `rgba(${k},0)`); g2.fillStyle = g; g2.fillRect(0, 0, n, n);
+  return glowSprites[k] = s;
+}
 function glowDot(x, y, r, c, a) {
-  if (!(r > 0)) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${a})`); g.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
-  ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+  if (!(r > 0) || !(a > 0)) return;
+  ctx.globalAlpha = Math.min(1, a); ctx.drawImage(glowSprite(c), x - r, y - r, r * 2, r * 2);
 }
 // soft cake body: drawn small on a side canvas and scaled up, so its edges are misty
 let bodyAlpha = 1;
@@ -353,7 +361,7 @@ function frame(t) {
   ctx.fillStyle = '#0A0A0F'; ctx.fillRect(0, 0, W, H);
   drawSky(t, dt);
 
-  if (phase !== 'landing') {
+  if (phase !== 'landing' && !((phase === 'game' || phase === 'heart') && cakeAlpha <= 0)) {
     if (phase !== 'game' && phase !== 'heart') cakeAlpha = Math.min(1, cakeAlpha + .012 * dt);
     const after = phase === 'done' || phase === 'gift' || phase === 'opened' || phase === 'game' || phase === 'heart';
     if (phase === 'game' || phase === 'heart') cakeAlpha = Math.max(0, cakeAlpha - .02 * dt);
@@ -453,7 +461,7 @@ addEventListener('pointerdown', e => { if (phase === 'game') catchAt(e.clientX, 
 function startHeart() {
   if (heart) return;
   phase = 'heart'; falling = [];
-  const cx = W / 2, cy = H * .42, sc = Math.min(W, H) * .016, nE = 900, nF = 380;
+  const cx = W / 2, cy = H * .42, sc = Math.min(W, H) * .016, nE = LOW ? 650 : 900, nF = LOW ? 260 : 380;
   heart = Array.from({ length: nE + nF }, (_, i) => {
     const edge = i < nE, t = edge ? (i / nE) * 6.283 + Math.random() * .004 : Math.random() * 6.283;
     // outline: a thick, dense band of stars; inside: a soft scatter

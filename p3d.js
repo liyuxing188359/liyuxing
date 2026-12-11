@@ -1,6 +1,10 @@
 // Tiny star-particle 3D renderer for the decoration previews.
 const C = { PINK:[243,196,251], WHITE:[255,255,255], LILAC:[195,174,214], TEAL:[127,219,218], GOLD:[214,166,78], RG:[200,140,52], ROSE:[236,150,214], CREAM:[255,240,214] };
 const TAU = Math.PI * 2;
+// phones: render at a lower pixel ratio and with fewer stars so it stays smooth
+const LOW = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 760;
+const DPR_CAP = LOW ? 1.5 : 2;
+const rgbOf = c => c.s || (c.s = `rgb(${c[0]},${c[1]},${c[2]})`);
 const rnd = (a, b) => a + Math.random() * (b - a);
 function pick() { const r = Math.random(); return r < .6 ? C.PINK : r < .85 ? C.WHITE : r < .95 ? C.LILAC : C.TEAL; }
 
@@ -112,13 +116,13 @@ function runScene(canvas, model, opt = {}) {
   const ctx = canvas.getContext('2d'), pitch = opt.pitch ?? .6, tz = opt.tilt || 0, cT = Math.cos(tz), sT = Math.sin(tz), cosP = Math.cos(pitch), sinP = Math.sin(pitch), D = 4.2;
   const bcv = document.createElement('canvas'), bctx = bcv.getContext('2d'), BL = 8;
   let W, H, S, CX, CY, rot = opt.rot0 || 0;
-  function size() { const d = Math.min(devicePixelRatio || 1, 2); W = canvas.clientWidth; H = canvas.clientHeight;
+  function size() { const d = Math.min(devicePixelRatio || 1, DPR_CAP); W = canvas.clientWidth; H = canvas.clientHeight;
     canvas.width = W * d; canvas.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0); S = Math.min(W, H) * (opt.scale || .36); CX = W / 2; CY = H * (opt.cy || .56);
     bcv.width = Math.ceil(W / BL); bcv.height = Math.ceil(H / BL); }
   size(); addEventListener('resize', size);
   const proj = (x, y, z, ca, sa) => { const xr = x * ca + z * sa, z1 = -x * sa + z * ca, x1 = xr * cT - y * sT, yt = xr * sT + y * cT, y2 = yt * cosP + z1 * sinP, z2 = -yt * sinP + z1 * cosP, k = D / Math.max(1.2, D + z2);
     return { sx: CX + x1 * S * k, sy: CY - y2 * S * k, k, z: z2 }; };
-  const dot = (x, y, r, c, a) => { if (!(r > 0) || !(a > 0)) return; ctx.globalAlpha = a; ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+  const dot = (x, y, r, c, a) => { if (!(r > 0) || !(a > 0)) return; ctx.globalAlpha = a; ctx.fillStyle = rgbOf(c); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
   const glow = (x, y, r, c, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
   function bodies(ca, sa) {
     bctx.setTransform(1, 0, 0, 1, 0, 0); bctx.clearRect(0, 0, bcv.width, bcv.height); bctx.setTransform(1 / BL, 0, 0, 1 / BL, 0, 0);
